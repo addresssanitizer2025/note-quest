@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow">
+<title>Note Quest – Learn to Read Music</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Music&display=block" rel="stylesheet">
+<style>
+  :root {
+    --bg1: #ffe9f3; --bg2: #e6f0ff;
+    --ink: #2d2a4a; --muted: #7a76a0;
+    --card: #ffffff; --accent: #7c5cff; --accent2: #ff6fa8;
+    --good: #22b573; --bad: #ff8a3d;
+    --C: #ff5a5f; --D: #ff9f1c; --E: #ffd23f; --F: #3ecf74; --G: #1fb5c9; --A: #4a7dff; --B: #a35cff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: 'Fredoka', system-ui, sans-serif; color: var(--ink);
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-attachment: fixed;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  button { font-family: inherit; color: inherit; cursor: pointer; border: none; }
+  .music { font-family: 'Noto Music', 'Segoe UI Symbol', 'Apple Symbols', serif; }
+  .screen { display: none; min-height: 100%; padding: 16px; max-width: 900px; margin: 0 auto; flex-direction: column; align-items: center; }
+  .screen.active { display: flex; }
+
+  /* ---------- Menu ---------- */
+  h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); margin: 10px 0 0; letter-spacing: 1px; color: var(--accent); text-shadow: 3px 3px 0 #fff; }
+  .sub { margin: 4px 0 16px; color: var(--muted); font-size: 1.15rem; }
+  .card { background: var(--card); border-radius: 24px; padding: 18px 20px; width: 100%; box-shadow: 0 8px 0 rgba(124,92,255,.15), 0 12px 30px rgba(0,0,0,.06); }
+  .opt + .opt { margin-top: 14px; }
+  .opt h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--muted); font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button {
+    flex: 1 1 120px; padding: 12px 10px; border-radius: 16px; font-size: 1.1rem; font-weight: 600;
+    background: #f2efff; border: 3px solid transparent; transition: transform .1s;
+  }
+  .chips button small { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); margin-top: 2px; }
+  .chips button.on { background: #fff; border-color: var(--accent); box-shadow: 0 4px 0 var(--accent); transform: translateY(-2px); }
+  .chips .music { font-size: 1.5rem; line-height: 1; vertical-align: middle; }
+  .big {
+    margin-top: 20px; font-size: 2rem; font-weight: 700; padding: 14px 56px; border-radius: 999px; color: #fff;
+    background: linear-gradient(135deg, var(--accent2), var(--accent)); box-shadow: 0 6px 0 #5a3fd6;
+  }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #5a3fd6; }
+  #bestLine { margin-top: 12px; color: var(--muted); min-height: 1.4em; }
+  .rangeInfo { margin-top: 6px; font-size: .9rem; color: var(--muted); }
+
+  /* ---------- Game ---------- */
+  .topbar { width: 100%; display: flex; align-items: center; gap: 10px; }
+  .iconBtn { background: #fff; width: 48px; height: 48px; border-radius: 14px; font-size: 1.5rem; box-shadow: 0 4px 0 rgba(0,0,0,.08); flex: none; }
+  #progress { flex: 1; height: 20px; background: #fff; border-radius: 99px; overflow: hidden; box-shadow: inset 0 2px 4px rgba(0,0,0,.08); }
+  #bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--F), var(--G)); border-radius: 99px; transition: width .3s; }
+  #scoreBox { background: #fff; padding: 8px 14px; border-radius: 14px; font-weight: 700; font-size: 1.3rem; box-shadow: 0 4px 0 rgba(0,0,0,.08); min-width: 72px; text-align: center; }
+  #clefName { margin: 10px 0 2px; font-size: 1.1rem; color: var(--muted); height: 1.4em; }
+  .staffCard { position: relative; width: 100%; max-width: 560px; background: #fff; border-radius: 24px; box-shadow: 0 8px 0 rgba(124,92,255,.15); }
+  #staff { display: block; width: 100%; height: auto; }
+  #hintBtn { position: absolute; top: 8px; right: 8px; width: 42px; height: 42px; font-size: 1.3rem; border-radius: 12px; background: #fff7d6; }
+  #hint { margin-top: 10px; background: #fff7d6; padding: 10px 14px; border-radius: 16px; font-size: 1rem; text-align: center; max-width: 560px; }
+  #hint b { color: var(--accent); }
+  #feedback { min-height: 2.2em; font-size: 1.6rem; font-weight: 700; margin: 10px 0 6px; text-align: center; }
+  #feedback.good { color: var(--good); }
+  #feedback.bad { color: var(--bad); font-size: 1.3rem; }
+  #streak { height: 0; position: relative; width: 100%; }
+  .streakPop { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); font-size: 2rem; font-weight: 700; color: var(--accent2); animation: floatUp 1.4s ease-out forwards; white-space: nowrap; z-index: 5; text-shadow: 2px 2px 0 #fff; }
+  @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 20px) scale(.6); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -60px) scale(1); } }
+
+  #answers { width: 100%; display: flex; justify-content: center; }
+  .letters { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; width: 100%; max-width: 640px; }
+  .letters button {
+    aspect-ratio: 1 / 1.15; border-radius: 18px; font-size: clamp(1.6rem, 6vw, 2.6rem); font-weight: 700; color: #fff;
+    text-shadow: 0 2px 0 rgba(0,0,0,.18); box-shadow: 0 6px 0 rgba(0,0,0,.18); transition: transform .08s;
+  }
+  .letters button:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
+  .letters button.E { color: #6b5500; text-shadow: none; }
+
+  .pianoWrap { width: 100%; overflow-x: auto; padding-bottom: 6px; }
+  .piano { position: relative; display: flex; height: 170px; margin: 0 auto; width: max-content; min-width: 100%; }
+  .wkey {
+    position: relative; flex: 1 0 34px; min-width: 0; max-width: 64px; height: 100%; background: #fff; border: 2px solid #d8d4ee; border-top: none;
+    border-radius: 0 0 10px 10px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
+    font-weight: 600; font-size: .95rem; color: var(--muted); box-shadow: 0 4px 0 #d8d4ee;
+  }
+  .wkey:active, .wkey.pressed { background: #f0ecff; }
+  .wkey .lbl { pointer-events: none; }
+  .wkey.middleC .lbl { background: var(--C); color: #fff; padding: 2px 3px; font-size: .8rem; border-radius: 8px; }
+  .bkey { position: absolute; top: 0; height: 60%; background: #2d2a4a; border-radius: 0 0 6px 6px; z-index: 2; box-shadow: 0 3px 0 #000; }
+  .bkey:active { background: #4b4770; }
+
+  .flash-good { animation: fg .6s; }
+  .flash-bad { animation: shake .4s; }
+  .target { animation: glow 1s ease-in-out infinite alternate; }
+  @keyframes fg { 0% { box-shadow: 0 0 0 0 rgba(34,181,115,.9); } 100% { box-shadow: 0 0 0 16px rgba(34,181,115,0); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @keyframes glow { from { outline: 4px solid rgba(34,181,115,.3); outline-offset: 0; } to { outline: 5px solid rgba(34,181,115,1); outline-offset: 3px; } }
+  .wkey.target { background: #d6ffe9; }
+
+  .noteIn { animation: noteIn .35s cubic-bezier(.3,1.6,.6,1); transform-box: fill-box; transform-origin: center; }
+  @keyframes noteIn { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+
+  /* ---------- Results ---------- */
+  .stars { font-size: 4rem; margin: 10px 0; letter-spacing: 6px; }
+  .stars span { display: inline-block; animation: starPop .5s backwards; }
+  .stars span:nth-child(2) { animation-delay: .25s; } .stars span:nth-child(3) { animation-delay: .5s; }
+  @keyframes starPop { from { transform: scale(0) rotate(-90deg); } to { transform: scale(1) rotate(0); } }
+  .dim { filter: grayscale(1); opacity: .3; }
+  #resultText { font-size: 1.6rem; font-weight: 600; text-align: center; }
+  #resultDetail { color: var(--muted); text-align: center; margin-top: 6px; font-size: 1.1rem; }
+  #practiceList { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  #practiceList span { background: #fff; padding: 6px 12px; border-radius: 12px; font-weight: 600; box-shadow: 0 3px 0 rgba(0,0,0,.06); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .secondary { margin-top: 20px; font-size: 1.4rem; font-weight: 600; padding: 12px 30px; border-radius: 999px; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.1); }
+  .confetti { position: fixed; top: -40px; font-size: 1.8rem; pointer-events: none; animation: fall linear forwards; z-index: 10; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+
+  @media (max-height: 640px) { .piano { height: 130px; } h1 { margin-top: 0; } }
+</style>
+</head>
+<body>
+
+<!-- ================= MENU ================= -->
+<section id="menu" class="screen active">
+  <h1>🎵 Note Quest</h1>
+  <p class="sub">Look at the note… what's its name?</p>
+  <div class="card">
+    <div class="opt">
+      <h3>Which clef?</h3>
+      <div class="chips" data-key="clef">
+        <button data-val="treble"><span class="music">𝄞</span> Treble</button>
+        <button data-val="bass"><span class="music">𝄢</span> Bass</button>
+        <button data-val="both"><span class="music">𝄞𝄢</span> Both</button>
+      </div>
+    </div>
+    <div class="opt">
+      <h3>Level</h3>
+      <div class="chips" data-key="level">
+        <button data-val="1">1 🌱<small>Middle C</small></button>
+        <button data-val="2">2 🌷<small>On the staff</small></button>
+        <button data-val="3">3 🌳<small>Just outside</small></button>
+        <button data-val="4">4 🚀<small>Ledger lines</small></button>
+      </div>
+      <div class="rangeInfo" id="rangeInfo"></div>
+    </div>
+    <div class="opt">
+      <h3>Answer with</h3>
+      <div class="chips" data-key="answer">
+        <button data-val="letters">🔤 Letters<small>Tap C D E F G A B</small></button>
+        <button data-val="piano">🎹 Piano keys<small>Find the exact key</small></button>
+      </div>
+    </div>
+    <div class="opt">
+      <h3>Game</h3>
+      <div class="chips" data-key="mode">
+        <button data-val="practice">⭐ 10 notes<small>Take your time</small></button>
+        <button data-val="speed">⏱️ 60 seconds<small>How many can you get?</small></button>
+      </div>
+    </div>
+  </div>
+  <button id="playBtn" class="big">Play ▶</button>
+  <div id="bestLine"></div>
+</section>
+
+<!-- ================= GAME ================= -->
+<section id="game" class="screen">
+  <div class="topbar">
+    <button class="iconBtn" id="homeBtn" title="Menu">🏠</button>
+    <div id="progress"><div id="bar"></div></div>
+    <div id="scoreBox">⭐ <span id="score">0</span></div>
+    <button class="iconBtn" id="soundBtn" title="Sound">🔊</button>
+  </div>
+  <div id="streak"></div>
+  <div id="clefName"></div>
+  <div class="staffCard">
+    <svg id="staff" viewBox="0 0 400 240" aria-label="music staff"></svg>
+    <button id="hintBtn" title="Hint">💡</button>
+  </div>
+  <div id="hint" hidden></div>
+  <div id="feedback">&nbsp;</div>
+  <div id="answers"></div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section id="results" class="screen">
+  <h1 id="resultTitle">Great job!</h1>
+  <div class="stars" id="stars"></div>
+  <div id="resultText"></div>
+  <div id="resultDetail"></div>
+  <div id="practiceList"></div>
+  <div class="row">
+    <button class="big" id="againBtn">Play again 🔁</button>
+  </div>
+  <button class="secondary" id="menuBtn">🏠 Menu</button>
+</section>
+
+<script>
+// ---------- Music helpers ----------
+// Notes are stored as a "diatonic number": octave*7 + letterIndex (C=0 ... B=6). Middle C (C4) = 28.
+const LETTERS = ['C','D','E','F','G','A','B'];
+const SEMI = [0, 2, 4, 5, 7, 9, 11];
+const dn = name => name.slice(-1) * 7 + LETTERS.indexOf(name[0]);
+const letterOf = d => LETTERS[d % 7];
+const nameOf = d => letterOf(d) + Math.floor(d / 7);
+const midiOf = d => 12 * (Math.floor(d / 7) + 1) + SEMI[d % 7];
+
+const CLEFS = {
+  treble: { bottom: dn('E4'), glyph: '𝄞', name: 'Treble clef',
+            hint: 'Lines: <b>E G B D F</b> – "Every Good Boy Does Fine"<br>Spaces: <b>F A C E</b> – spells FACE!' },
+  bass:   { bottom: dn('G2'), glyph: '𝄢', name: 'Bass clef',
+            hint: 'Lines: <b>G B D F A</b> – "Good Boys Do Fine Always"<br>Spaces: <b>A C E G</b> – "All Cows Eat Grass"' },
+};
+const LEVELS = {
+  1: { treble: ['C4', 'G4'], bass: ['F3', 'C4'] },   // middle C position, both hands
+  2: { treble: ['E4', 'F5'], bass: ['G2', 'A3'] },   // everything on the staff
+  3: { treble: ['C4', 'A5'], bass: ['E2', 'C4'] },   // one step / ledger past the staff
+  4: { treble: ['A3', 'C6'], bass: ['C2', 'E4'] },   // two ledger lines
+};
+
+// ---------- Settings / storage ----------
+const DEFAULTS = { clef: 'treble', level: '1', answer: 'letters', mode: 'practice', sound: true };
+let S = Object.assign({}, DEFAULTS);
+try { Object.assign(S, JSON.parse(localStorage.getItem('nq-settings') || '{}')); } catch (e) {}
+const saveSettings = () => localStorage.setItem('nq-settings', JSON.stringify(S));
+const bestKey = () => `nq-best-${S.clef}-${S.level}-${S.answer}-${S.mode}`;
+const getBest = () => +(localStorage.getItem(bestKey()) || 0);
+
+// ---------- Audio ----------
+let ac;
+function audio() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function tone(freq, start, dur, vol, partials) {
+  const a = audio(), t = a.currentTime + start;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  g.connect(a.destination);
+  partials.forEach(([mult, type, amp]) => {
+    const o = a.createOscillator(), og = a.createGain();
+    o.type = type; o.frequency.value = freq * mult; og.gain.value = amp;
+    o.connect(og).connect(g); o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+const PIANO = [[1, 'triangle', 1], [2, 'sine', 0.35], [3, 'sine', 0.12], [4, 'sine', 0.05]];
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function playMidi(m, start = 0, dur = 1.3, vol = 0.32) { if (S.sound) tone(hz(m), start, dur, vol, PIANO); }
+function playOops() { if (!S.sound) return; tone(220, 0, 0.18, 0.15, [[1, 'sine', 1]]); tone(185, 0.15, 0.3, 0.15, [[1, 'sine', 1]]); }
+function playFanfare() { [60, 64, 67, 72].forEach((m, i) => playMidi(m, i * 0.13, i === 3 ? 1.2 : 0.4, 0.25)); }
+
+// ---------- Game state ----------
+const G = { pool: [], cur: null, score: 0, asked: 0, streak: 0, bestStreak: 0, locked: false, timer: null, endAt: 0, missed: {}, weight: {} };
+const TOTAL = 10, SPEED_SECONDS = 60;
+const $ = id => document.getElementById(id);
+
+function buildPool() {
+  const clefs = S.clef === 'both' ? ['treble', 'bass'] : [S.clef];
+  const pool = [];
+  clefs.forEach(c => {
+    const [a, b] = LEVELS[S.level][c].map(dn);
+    for (let d = a; d <= b; d++) pool.push({ clef: c, d });
+  });
+  return pool;
+}
+const keyOf = n => n.clef + n.d;
+
+function pickNote() {
+  // Weighted random: notes she has missed come up more often. Never the same note twice in a row.
+  const options = G.pool.filter(n => !G.cur || keyOf(n) !== keyOf(G.cur));
+  const w = options.map(n => G.weight[keyOf(n)] || 1);
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < options.length; i++) { r -= w[i]; if (r <= 0) return options[i]; }
+  return options[options.length - 1];
+}
+
+// ---------- Staff drawing ----------
+const LINE_GAP = 20, BOTTOM_Y = 160, NOTE_X = 250;
+const yOf = p => BOTTOM_Y - p * (LINE_GAP / 2);   // p = steps above the bottom line
+
+function drawStaff(note, state) {
+  const clef = CLEFS[note.clef];
+  const p = note.d - clef.bottom;
+  const y = yOf(p);
+  const color = state === 'good' ? 'var(--good)' : state === 'bad' ? 'var(--bad)' : 'var(--ink)';
+  let s = '';
+  for (let i = 0; i < 5; i++) s += `<line x1="16" x2="384" y1="${yOf(i * 2)}" y2="${yOf(i * 2)}" stroke="#2d2a4a" stroke-width="2"/>`;
+  s += `<line x1="16" x2="16" y1="${yOf(8)}" y2="${yOf(0)}" stroke="#2d2a4a" stroke-width="2"/>`;
+  s += note.clef === 'treble'
+    ? `<text x="22" y="${yOf(0)}" font-size="80" class="music" fill="#2d2a4a">${clef.glyph}</text>`
+    : `<text x="24" y="${yOf(6) + 53}" font-size="80" class="music" fill="#2d2a4a">${clef.glyph}</text>`;
+
+  let g = '';
+  for (let q = -2; q >= p; q -= 2) g += `<line x1="${NOTE_X - 22}" x2="${NOTE_X + 22}" y1="${yOf(q)}" y2="${yOf(q)}" stroke="#2d2a4a" stroke-width="2"/>`;
+  for (let q = 10; q <= p; q += 2) g += `<line x1="${NOTE_X - 22}" x2="${NOTE_X + 22}" y1="${yOf(q)}" y2="${yOf(q)}" stroke="#2d2a4a" stroke-width="2"/>`;
+  const stemDown = p >= 4;
+  g += stemDown
+    ? `<line x1="${NOTE_X - 10.5}" x2="${NOTE_X - 10.5}" y1="${y + 2}" y2="${y + 62}" stroke="${color}" stroke-width="2.6"/>`
+    : `<line x1="${NOTE_X + 10.5}" x2="${NOTE_X + 10.5}" y1="${y - 2}" y2="${y - 62}" stroke="${color}" stroke-width="2.6"/>`;
+  g += `<ellipse cx="${NOTE_X}" cy="${y}" rx="12" ry="8.6" transform="rotate(-22 ${NOTE_X} ${y})" fill="${color}"/>`;
+  if (state) {
+    const L = letterOf(note.d);
+    g += `<g><circle cx="${NOTE_X + 62}" cy="${y}" r="20" fill="var(--${L})"/>
+          <text x="${NOTE_X + 62}" y="${y + 9}" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" font-family="Fredoka, sans-serif">${L}</text></g>`;
+  }
+  $('staff').innerHTML = s + `<g class="${state ? '' : 'noteIn'}">${g}</g>`;
+  $('clefName').textContent = S.clef === 'both' ? clef.name : '';
+}
+
+// ---------- Answer pads ----------
+function buildAnswers() {
+  const box = $('answers');
+  box.innerHTML = '';
+  if (S.answer === 'letters') {
+    const wrap = document.createElement('div');
+    wrap.className = 'letters';
+    LETTERS.forEach(L => {
+      const b = document.createElement('button');
+      b.textContent = L; b.className = L; b.dataset.letter = L;
+      b.style.background = `var(--${L})`;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); answer({ letter: L }, b); });
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+  } else {
+    const ds = G.pool.map(n => n.d);
+    const lo = Math.floor(Math.min(...ds) / 7) * 7;                 // start on a C
+    const hiD = Math.max(...ds), hi = hiD % 7 === 0 ? hiD : Math.floor(hiD / 7) * 7 + 6;
+    const wrap = document.createElement('div'); wrap.className = 'pianoWrap';
+    const piano = document.createElement('div'); piano.className = 'piano';
+    const whites = [];
+    for (let d = lo; d <= hi; d++) {
+      const k = document.createElement('button');
+      k.className = 'wkey' + (d === dn('C4') ? ' middleC' : '');
+      k.dataset.d = d;
+      if (d % 7 === 0) k.innerHTML = `<span class="lbl">${d === dn('C4') ? 'C★' : 'C'}</span>`;
+      k.addEventListener('pointerdown', e => { e.preventDefault(); answer({ d }, k); });
+      piano.appendChild(k); whites.push(k);
+    }
+    wrap.appendChild(piano); box.appendChild(wrap);
+    // Black keys (just for looks + sound; they are never the answer)
+    requestAnimationFrame(() => {
+      whites.forEach((k, i) => {
+        const d = +k.dataset.d, L = d % 7;
+        if (i === whites.length - 1 || L === 2 || L === 6) return;   // no black key after E or B
+        const b = document.createElement('div');
+        b.className = 'bkey';
+        const w = k.offsetWidth;
+        b.style.width = (w * 0.6) + 'px';
+        b.style.left = (k.offsetLeft + w - w * 0.3) + 'px';
+        b.addEventListener('pointerdown', e => { e.preventDefault(); playMidi(midiOf(d) + 1); });
+        piano.appendChild(b);
+      });
+      const mc = piano.querySelector('.middleC');
+      if (mc) wrap.scrollLeft = mc.offsetLeft - wrap.clientWidth / 2 + mc.offsetWidth / 2;
+    });
+  }
+}
+
+// ---------- Game flow ----------
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  window.scrollTo(0, 0);
+}
+
+function startGame() {
+  audio();
+  Object.assign(G, { pool: buildPool(), cur: null, score: 0, asked: 0, streak: 0, bestStreak: 0, locked: false, missed: {}, weight: {} });
+  $('score').textContent = 0;
+  $('hint').hidden = true;
+  $('feedback').innerHTML = '&nbsp;'; $('feedback').className = '';
+  show('game');
+  buildAnswers();
+  clearInterval(G.timer);
+  if (S.mode === 'speed') {
+    G.endAt = Date.now() + SPEED_SECONDS * 1000;
+    $('bar').style.transition = 'none';
+    G.timer = setInterval(() => {
+      const left = G.endAt - Date.now();
+      $('bar').style.width = Math.max(0, left / (SPEED_SECONDS * 10)) + '%';
+      if (left <= 0) { clearInterval(G.timer); endGame(); }
+    }, 100);
+  } else {
+    $('bar').style.transition = '';
+    $('bar').style.width = '0%';
+  }
+  nextNote();
+}
+
+function nextNote() {
+  if (S.mode === 'practice' && G.asked >= TOTAL) return endGame();
+  G.cur = pickNote();
+  G.locked = false;
+  document.querySelectorAll('.target').forEach(el => el.classList.remove('target'));
+  drawStaff(G.cur);
+  if (!$('hint').hidden) $('hint').innerHTML = CLEFS[G.cur.clef].hint;
+}
+
+const PRAISE = ['Great job!', 'Super!', 'You got it!', 'Awesome!', 'Yay!', 'Brilliant!', 'Wonderful!', 'Fantastic!'];
+
+function answer(ans, el) {
+  if (G.locked || !G.cur) return;
+  G.locked = true;
+  const n = G.cur, L = letterOf(n.d), k = keyOf(n);
+  const right = ans.d !== undefined ? ans.d === n.d : ans.letter === L;
+  if (S.mode === 'practice') G.asked++;
+  const fb = $('feedback');
+  const fast = S.mode === 'speed';
+
+  if (right) {
+    G.score++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak);
+    G.weight[k] = Math.max(1, (G.weight[k] || 1) - 1);
+    playMidi(midiOf(n.d));
+    drawStaff(n, 'good');
+    fb.className = 'good'; fb.textContent = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+    el && el.classList.remove('flash-good'), el && void el.offsetWidth, el && el.classList.add('flash-good');
+    if (G.streak > 0 && G.streak % 5 === 0) streakPop(`🔥 ${G.streak} in a row!`);
+    setTimeout(nextNote, fast ? 450 : 900);
+  } else {
+    G.streak = 0;
+    G.weight[k] = (G.weight[k] || 1) + 3;
+    G.missed[k] = n;
+    playOops();
+    setTimeout(() => playMidi(midiOf(n.d)), 350);
+    drawStaff(n, 'bad');
+    fb.className = 'bad';
+    const sameLetter = ans.d !== undefined && letterOf(ans.d) === L;
+    fb.textContent = sameLetter ? `Right letter! But this ${L} is the glowing one 👇` : `Oops! That one is ${L} 👇`;
+    el && el.classList.remove('flash-bad'), el && void el.offsetWidth, el && el.classList.add('flash-bad');
+    const target = S.answer === 'letters'
+      ? document.querySelector(`.letters [data-letter="${L}"]`)
+      : document.querySelector(`.wkey[data-d="${n.d}"]`);
+    target && target.classList.add('target');
+    setTimeout(nextNote, fast ? 1300 : 2000);
+  }
+  $('score').textContent = G.score;
+  if (S.mode === 'practice') $('bar').style.width = (G.asked / TOTAL * 100) + '%';
+}
+
+function streakPop(text) {
+  const d = document.createElement('div');
+  d.className = 'streakPop'; d.textContent = text;
+  $('streak').appendChild(d);
+  setTimeout(() => d.remove(), 1500);
+}
+
+function endGame() {
+  clearInterval(G.timer);
+  G.locked = true; G.cur = null;
+  const prevBest = getBest();
+  const newBest = G.score > prevBest;
+  if (newBest) localStorage.setItem(bestKey(), G.score);
+
+  let stars;
+  if (S.mode === 'practice') stars = G.score >= 10 ? 3 : G.score >= 8 ? 2 : G.score >= 5 ? 1 : 0;
+  else stars = G.score >= 30 ? 3 : G.score >= 18 ? 2 : G.score >= 8 ? 1 : 0;
+
+  $('stars').innerHTML = [0, 1, 2].map(i => `<span class="${i < stars ? '' : 'dim'}">⭐</span>`).join('');
+  $('resultTitle').textContent = stars === 3 ? 'Amazing! 🎉' : stars === 2 ? 'Great job! 😊' : stars === 1 ? 'Nice work! 👍' : 'Keep practicing! 💪';
+  $('resultText').textContent = S.mode === 'practice'
+    ? `You got ${G.score} out of ${TOTAL}!`
+    : `You named ${G.score} notes in ${SPEED_SECONDS} seconds!`;
+  const bits = [];
+  if (G.bestStreak >= 3) bits.push(`Longest streak: ${G.bestStreak} 🔥`);
+  bits.push(newBest && prevBest > 0 ? `🏆 New best! (old best: ${prevBest})` : newBest ? '🏆 First best score!' : `Best: ${prevBest}`);
+  $('resultDetail').innerHTML = bits.join('<br>');
+
+  const missed = Object.values(G.missed);
+  $('practiceList').innerHTML = missed.length
+    ? `<div style="width:100%;text-align:center;color:var(--muted)">Notes to practice:</div>` +
+      missed.map(n => `<span><span class="music">${CLEFS[n.clef].glyph}</span> ${letterOf(n.d)}</span>`).join('')
+    : '';
+  show('results');
+  if (stars >= 2) { playFanfare(); confetti(); }
+}
+
+function confetti() {
+  const bits = ['🎵', '🎶', '⭐', '🎉', '💖', '✨'];
+  for (let i = 0; i < 28; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.textContent = bits[i % bits.length];
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.animationDuration = 2 + Math.random() * 2 + 's';
+    c.style.animationDelay = Math.random() * 0.8 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 5000);
+  }
+}
+
+// ---------- Menu wiring ----------
+function refreshMenu() {
+  document.querySelectorAll('.chips').forEach(group => {
+    group.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.val === String(S[group.dataset.key])));
+  });
+  const lv = LEVELS[S.level];
+  const parts = [];
+  if (S.clef !== 'bass') parts.push(`Treble ${lv.treble.join(' – ')}`);
+  if (S.clef !== 'treble') parts.push(`Bass ${lv.bass.join(' – ')}`);
+  $('rangeInfo').textContent = 'Notes: ' + parts.join(' · ') + ' (C4 = middle C)';
+  const best = getBest();
+  $('bestLine').textContent = best ? `🏆 Best score here: ${best}` : '';
+  $('soundBtn').textContent = S.sound ? '🔊' : '🔇';
+}
+document.querySelectorAll('.chips').forEach(group => {
+  group.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S[group.dataset.key] = b.dataset.val; saveSettings(); refreshMenu();
+  });
+});
+$('playBtn').onclick = startGame;
+$('againBtn').onclick = startGame;
+$('menuBtn').onclick = () => { refreshMenu(); show('menu'); };
+$('homeBtn').onclick = () => { clearInterval(G.timer); G.cur = null; refreshMenu(); show('menu'); };
+$('soundBtn').onclick = () => { S.sound = !S.sound; saveSettings(); refreshMenu(); };
+$('hintBtn').onclick = () => {
+  const h = $('hint');
+  h.hidden = !h.hidden;
+  if (!h.hidden && G.cur) h.innerHTML = CLEFS[G.cur.clef].hint;
+};
+// Re-lay out the piano when the screen size changes (e.g. tablet rotated)
+let resizeT;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeT);
+  resizeT = setTimeout(() => {
+    if (!$('game').classList.contains('active') || S.answer !== 'piano') return;
+    buildAnswers();
+  }, 200);
+});
+// Computer keyboard: press A–G in letter mode
+document.addEventListener('keydown', e => {
+  if (!$('game').classList.contains('active') || S.answer !== 'letters') return;
+  const L = e.key.toUpperCase();
+  if (LETTERS.includes(L)) answer({ letter: L }, document.querySelector(`.letters [data-letter="${L}"]`));
+});
+
+refreshMenu();
+// Redraw once the music font has loaded so the clef symbols are positioned correctly
+if (document.fonts) document.fonts.ready.then(() => { if (G.cur) drawStaff(G.cur); });
+</script>
+</body>
+</html>
