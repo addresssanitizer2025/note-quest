@@ -1,0 +1,13 @@
+{
+  "name": "Note Quest",
+  "short_name": "Note Quest",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffe9f3",
+  "theme_color": "#ffe9f3",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
