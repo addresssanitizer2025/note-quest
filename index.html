@@ -120,9 +120,31 @@
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
 
   @media (max-height: 640px) { .piano { height: 130px; } h1 { margin-top: 0; } }
+
+  /* ---------- Lock screen ---------- */
+  #lock { justify-content: center; }
+  #lock h1 { font-size: clamp(2rem, 7vw, 2.8rem); }
+  .dots { display: flex; gap: 12px; margin: 18px 0; }
+  .dots span { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); transition: background .15s; }
+  .dots span.full { background: var(--accent); }
+  .dots.wrong { animation: shake .4s; }
+  .dots.wrong span { border-color: var(--bad); }
+  .keypad { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; }
+  .keypad button { height: 76px; border-radius: 22px; font-size: 2rem; font-weight: 700; background: #fff; box-shadow: 0 5px 0 rgba(124,92,255,.25); }
+  .keypad button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(124,92,255,.25); }
+  #lockMsg { min-height: 1.5em; margin-top: 14px; color: var(--muted); font-size: 1.1rem; }
 </style>
 </head>
 <body>
+
+<!-- ================= LOCK ================= -->
+<section id="lock" class="screen">
+  <h1>🔒 Note Quest</h1>
+  <p class="sub">Type the secret code</p>
+  <div class="dots" id="dots"></div>
+  <div class="keypad" id="keypad"></div>
+  <div id="lockMsg"></div>
+</section>
 
 <!-- ================= MENU ================= -->
 <section id="menu" class="screen active">
@@ -540,7 +562,43 @@ document.addEventListener('keydown', e => {
   if (LETTERS.includes(L)) answer({ letter: L }, document.querySelector(`.letters [data-letter="${L}"]`));
 });
 
+// ---------- Simple lock screen (not real security: the code is visible in the page source) ----------
+const UNLOCK_CODE = '123456';
+const lockInput = [];
+function renderDots(wrong) {
+  const dots = $('dots');
+  dots.innerHTML = Array.from({ length: UNLOCK_CODE.length }, (_, i) => `<span class="${i < lockInput.length ? 'full' : ''}"></span>`).join('');
+  dots.classList.toggle('wrong', !!wrong);
+}
+function lockPress(k) {
+  if (k === 'del') lockInput.pop();
+  else if (lockInput.length < UNLOCK_CODE.length) lockInput.push(k);
+  $('lockMsg').textContent = '';
+  renderDots();
+  if (lockInput.length === UNLOCK_CODE.length) {
+    if (lockInput.join('') === UNLOCK_CODE) {
+      localStorage.setItem('nq-unlocked', '1');
+      setTimeout(() => { refreshMenu(); show('menu'); }, 200);
+    } else {
+      setTimeout(() => { lockInput.length = 0; renderDots(true); $('lockMsg').textContent = 'Oops, try again!'; }, 200);
+    }
+  }
+}
+['1','2','3','4','5','6','7','8','9','','0','del'].forEach(k => {
+  const b = document.createElement('button');
+  if (k === '') { b.style.visibility = 'hidden'; }
+  b.textContent = k === 'del' ? '⌫' : k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); if (k) lockPress(k); });
+  $('keypad').appendChild(b);
+});
+document.addEventListener('keydown', e => {
+  if (!$('lock').classList.contains('active')) return;
+  if (/^[0-9]$/.test(e.key)) lockPress(e.key);
+  else if (e.key === 'Backspace') lockPress('del');
+});
+
 refreshMenu();
+if (localStorage.getItem('nq-unlocked') !== '1') { renderDots(); show('lock'); }
 // Redraw once the music font has loaded so the clef symbols are positioned correctly
 if (document.fonts) document.fonts.ready.then(() => { if (G.cur) drawStaff(G.cur); });
 </script>
